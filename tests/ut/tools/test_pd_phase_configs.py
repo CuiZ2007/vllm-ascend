@@ -25,7 +25,7 @@ def test_phase_workload_and_nightly_registration(phase):
     assert warmup["fixed_input_tokens"] == measured["fixed_input_tokens"] == 2048
     assert warmup["max_out_len"] == 1
     assert measured["max_out_len"] == (1 if phase == "PureP" else 1024)
-    assert measured["threshold"] is None
+    assert measured["threshold"] == 50
     assert measured["input_throughput_threshold"] is None
     assert warmup["dataset_conf"] == measured["dataset_conf"]
     assert warmup["dataset_path"] == measured["dataset_path"]
