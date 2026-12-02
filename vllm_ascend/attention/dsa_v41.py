@@ -30,7 +30,12 @@ from vllm.v1.attention.backend import (
 from vllm.v1.kv_cache_interface import AttentionSpec, CircularBufferSpec
 
 from vllm_ascend.ascend_config import get_ascend_config
-from vllm_ascend.attention.dsa_v1 import AscendDSABackend, build_dspark_swa_indices, dsv4_dsa_overlap_stream
+from vllm_ascend.attention.dsa_v1 import (
+    AscendDSABackend,
+    build_dspark_swa_indices,
+    dsv4_dsa_overlap_stream,
+    get_dspark_num_query_per_req,
+)
 from vllm_ascend.attention.utils import (
     KVCacheRuntimeShapes,
     maybe_save_kv_layer_to_connector,
@@ -453,7 +458,12 @@ class AscendDSAV41Impl:
         else:
             if hidden_states.shape[0]:
                 qr = attn.q_norm(attn.wq_a(hidden_states))
-                q = attn.wq_b(qr).unflatten(-1, (-1, attn.head_dim))
+                if self.role.is_index_source and attn.indexer.fused_prologue_qw is not None:
+                    projection = attn.dsa_attn.dsa_attn.impl.cv_wq_b
+                    qr = projection.quantize(qr)
+                    q = projection.matmul(*qr, bias=attn.wq_b.bias).unflatten(-1, (-1, attn.head_dim))
+                else:
+                    q = attn.wq_b(qr).unflatten(-1, (-1, attn.head_dim))
                 kv = self._project_kv(attn, hidden_states, cos, sin)
             else:
                 q = qr = None
@@ -490,6 +500,16 @@ class AscendDSAV41Impl:
         if not self.role.has_long_context or not self.role.is_index_source:
             return None
         indexer = attn.indexer
+        if getattr(indexer, "fused_prologue_qw", None) is not None:
+            query, query_scale, weights = indexer.project_fused(hidden_states, *qr, cos, sin)
+            # Packed Q itself carries token/head geometry; no BF16 placeholder
+            # or conversion is needed by the selection/cache-empty paths.
+            return DeepseekV41PreparedIndexer(
+                query=query,
+                weights=weights,
+                quantized_query=query,
+                query_scale=query_scale,
+            )
         main_stream = torch.npu.current_stream()
         aux_stream = dsv4_dsa_overlap_stream()
 
@@ -587,6 +607,8 @@ class AscendDSAV41Impl:
         main_stream.wait_stream(aux_stream)
         if write_cache_on_main:
             self._write_swa_cache(attn, swa_metadata, kv.squeeze(1))
+        if self.role.is_index_source and attn.indexer.fused_prologue_qw is not None:
+            qr = (q_b_quant, q_b_scale)
         return q, qr
 
     def _compress_and_write_caches(
@@ -889,6 +911,8 @@ class AscendDSAV41MetadataBuilder(AttentionMetadataBuilder[AscendDSAV41Metadata]
         text_config = vllm_config.model_config.hf_text_config
         window_size = int(_config_value(text_config, "sliding_window", 0))
         self._window_size = window_size
+        spec = getattr(vllm_config, "speculative_config", None)
+        self._dspark_num_query_per_req = get_dspark_num_query_per_req(spec) if spec is not None else None
         if self._cache_kind == "swa":
             # Replay padding and query masking must use the same fixed window.
             spec_window = int(kv_cache_spec.sliding_window)
@@ -1284,6 +1308,7 @@ class AscendDSAV41MetadataBuilder(AttentionMetadataBuilder[AscendDSAV41Metadata]
                 req.seq_lens,
                 req.num_actual_tokens,
                 use_logical_indices=True,
+                num_query_per_req=self._dspark_num_query_per_req,
             )
             # Full draft graphs retain these addresses from capture. Rebuild
             # the values in persistent buffers rather than returning temporary
@@ -1888,6 +1913,12 @@ class DeepseekV41CacheBackend(AttentionBackend):
     ) -> KVCacheRuntimeShapes:
         """Expose NHD data/scale pages, including packed A5 byte widths."""
         return AscendDSABackend.get_runtime_shapes(spec, num_blocks, layout, kernel_block_size)
+
+    @staticmethod
+    def wrap_kv_cache_views(
+        components: list[torch.Tensor],
+    ) -> torch.Tensor | tuple[torch.Tensor, ...]:
+        return components[0] if len(components) == 1 else tuple(components)
 
 
 class _DeepseekV41RoleBackend(DeepseekV41CacheBackend):

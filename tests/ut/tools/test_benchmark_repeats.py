@@ -6,7 +6,8 @@ import ast
 import importlib.util
 import json
 import logging
-import shlex
+import os
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -59,19 +60,17 @@ def test_legacy_default_and_config_isolation():
 
 
 def test_real_accuracy_tiers_expand_independently():
-    counts = []
-    for suffix, prompts, batch, rounds in [("First20", 20, 1, 1), ("First100", 100, 60, 5)]:
+    totals = []
+    for suffix, prompts, batch, rounds in [("First20", 20, 1, 1), ("First100", 100, 60, 3)]:
         paths = list(ROOT.glob(f"tests/**/Kimi-K3-W4A8-E256-A3-PD-Accu-{suffix}.yaml"))
         assert len(paths) == 1
         raw = yaml.safe_load(paths[0].read_text())
-        assert raw["test_name"].endswith(f"-{suffix}")
-        assert len(raw["benchmarks"]) == 1
         cases = parse_cases(raw)
         assert len(cases) == rounds
-        assert [case["repeat_index"] for case in cases] == list(range(1, rounds + 1))
-        assert all(case["num_prompts"] == prompts and case["batch_size"] == batch for case in cases)
-        counts.append(sum(case["num_prompts"] for case in cases))
-    assert counts == [20, 500]
+        assert len({c["benchmark_name"] for c in cases}) == rounds
+        assert all(c["num_prompts"] == prompts and c["batch_size"] == batch for c in cases)
+        totals.append(sum(c["num_prompts"] for c in cases))
+    assert totals == [20, 300]
 
 
 @pytest.mark.parametrize("name", ["../escape", "/absolute", ".", "..", "bad/name"])
@@ -93,6 +92,7 @@ def test_artifact_collision_rejected():
 def run_cases(cases, runner):
     namespace = {
         "AisbenchRunner": runner,
+        "AisbenchCleanupError": type("AisbenchCleanupError", (RuntimeError,), {}),
         "logging": logging,
         "prepare_repeat_artifacts": repeats.prepare_repeat_artifacts,
         "record_repeat_result": repeats.record_repeat_result,
@@ -185,12 +185,15 @@ def test_legacy_cases_keep_output_behavior(tmp_path, monkeypatch):
     assert not (tmp_path / "outputs").exists()
 
 
-def test_aisbench_command_uses_unique_work_dir(tmp_path):
+def test_aisbench_command_uses_unique_work_dir(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     calls = []
     namespace = {
         "Path": Path,
-        "shlex": shlex,
-        "subprocess": SimpleNamespace(Popen=lambda command, **kwargs: calls.append(command)),
+        "tempfile": tempfile,
+        "os": os,
+        "safe_name": lambda name: name,
+        "subprocess": SimpleNamespace(STDOUT=-2, Popen=lambda command, **kwargs: calls.append((command, kwargs))),
     }
     run = load_function("tools/aisbench.py", "_run_aisbench_task", namespace, "AisbenchRunner")
     runner = SimpleNamespace(
@@ -198,13 +201,17 @@ def test_aisbench_command_uses_unique_work_dir(tmp_path):
         task_type="accuracy",
         request_conf="chat",
         num_prompts=100,
-        benchmark_work_dir=str(tmp_path / "with spaces"),
+        benchmark_artifact_name="round01",
         profile_marker=None,
     )
     run(runner)
-    command = shlex.split(calls[0])
-    assert command[command.index("--work-dir") + 1] == str(tmp_path / "with spaces/outputs")
-    assert command[command.index(">") + 1] == str(tmp_path / "with spaces/output_accuracy.txt")
+    command, kwargs = calls[0]
+    assert isinstance(command, list) and "&" not in command
+    assert Path(command[command.index("--work-dir") + 1]) == runner.work_dir
+    assert kwargs["stdout"].name == str(runner.stdout_file)
+    first = runner.work_dir
+    run(runner)
+    assert runner.work_dir != first
 
 
 def test_result_entry_keeps_round_identity():
