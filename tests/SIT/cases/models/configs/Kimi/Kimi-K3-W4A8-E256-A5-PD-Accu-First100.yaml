@@ -176,8 +176,7 @@ templates:
   - --kv-transfer-config
   - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8},"decode":{"dp_size":1,"tp_size":8}}}'
 benchmarks:
-  gsm8k_first100_c60:
-    repeat_count: 5
+  gsm8k_first100_c60: &gsm8k_first100_c60
     case_type: accuracy
     dataset_path: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     dataset_path_local: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
@@ -192,3 +191,7 @@ benchmarks:
     seed: 42
     baseline: 50
     threshold: 50
+  gsm8k_first100_c60_r02: *gsm8k_first100_c60
+  gsm8k_first100_c60_r03: *gsm8k_first100_c60
+  gsm8k_first100_c60_r04: *gsm8k_first100_c60
+  gsm8k_first100_c60_r05: *gsm8k_first100_c60
