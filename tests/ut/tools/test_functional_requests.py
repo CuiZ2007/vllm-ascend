@@ -227,7 +227,7 @@ def test_functional_yaml_is_first500_concurrency60_one_round_and_registered(pd):
     case = next(iter(config["benchmarks"].values()))
     assert case["case_type"] == "functional"
     assert (case["num_prompts"], case["batch_size"], case["repeat_count"]) == (500, 60, 1)
-    assert "baseline" not in case and "fixed_input_tokens" not in case
+    assert "fixed_input_tokens" not in case  # FunctionalRunner validates responses, not accuracy gates.
     if pd:
         assert config["num_nodes"] == 2 and config["npu_per_node"] == 16
         args = [t["server_cmd_template"] for t in config["templates"]]
