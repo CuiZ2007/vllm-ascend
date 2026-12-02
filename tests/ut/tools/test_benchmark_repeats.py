@@ -6,7 +6,8 @@ import ast
 import importlib.util
 import json
 import logging
-import shlex
+import os
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -93,6 +94,7 @@ def test_artifact_collision_rejected():
 def run_cases(cases, runner):
     namespace = {
         "AisbenchRunner": runner,
+        "AisbenchCleanupError": type("AisbenchCleanupError", (RuntimeError,), {}),
         "logging": logging,
         "prepare_repeat_artifacts": repeats.prepare_repeat_artifacts,
         "record_repeat_result": repeats.record_repeat_result,
@@ -185,12 +187,15 @@ def test_legacy_cases_keep_output_behavior(tmp_path, monkeypatch):
     assert not (tmp_path / "outputs").exists()
 
 
-def test_aisbench_command_uses_unique_work_dir(tmp_path):
+def test_aisbench_command_uses_unique_work_dir(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     calls = []
     namespace = {
         "Path": Path,
-        "shlex": shlex,
-        "subprocess": SimpleNamespace(Popen=lambda command, **kwargs: calls.append(command)),
+        "tempfile": tempfile,
+        "os": os,
+        "safe_name": lambda name: name,
+        "subprocess": SimpleNamespace(STDOUT=-2, Popen=lambda command, **kwargs: calls.append((command, kwargs))),
     }
     run = load_function("tools/aisbench.py", "_run_aisbench_task", namespace, "AisbenchRunner")
     runner = SimpleNamespace(
@@ -198,13 +203,17 @@ def test_aisbench_command_uses_unique_work_dir(tmp_path):
         task_type="accuracy",
         request_conf="chat",
         num_prompts=100,
-        benchmark_work_dir=str(tmp_path / "with spaces"),
+        benchmark_artifact_name="round01",
         profile_marker=None,
     )
     run(runner)
-    command = shlex.split(calls[0])
-    assert command[command.index("--work-dir") + 1] == str(tmp_path / "with spaces/outputs")
-    assert command[command.index(">") + 1] == str(tmp_path / "with spaces/output_accuracy.txt")
+    command, kwargs = calls[0]
+    assert isinstance(command, list) and "&" not in command
+    assert Path(command[command.index("--work-dir") + 1]) == runner.work_dir
+    assert kwargs["stdout"].name == str(runner.stdout_file)
+    first = runner.work_dir
+    run(runner)
+    assert runner.work_dir != first
 
 
 def test_result_entry_keeps_round_identity():

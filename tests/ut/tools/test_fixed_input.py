@@ -10,6 +10,7 @@ import os
 import re
 import shlex
 import sys
+import tempfile
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -189,6 +190,7 @@ def test_real_runner_generates_importable_fixed_backend_config(tmp_path, backend
         model_path="/model",
         request_rate=0,
         fixed_input_tokens=2048,
+        benchmark_artifact_name="fixed-input-round",
         tokenizer_mode="kimi_k3",
     )
     method = load_runner_method(
@@ -207,7 +209,8 @@ def test_real_runner_generates_importable_fixed_backend_config(tmp_path, backend
     assert fixed.append_fixed_input_config("legacy", None, "auto") == "legacy"
 
 
-def test_aisbench_child_can_import_repo_backend(tmp_path):
+def test_aisbench_child_can_import_repo_backend(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     calls = []
     method = load_runner_method(
         "_run_aisbench_task",
@@ -215,8 +218,10 @@ def test_aisbench_child_can_import_repo_backend(tmp_path):
             os=os,
             Path=Path,
             shlex=shlex,
+            tempfile=tempfile,
+            safe_name=lambda name: name,
             __file__=str(ROOT / "tools/aisbench.py"),
-            subprocess=SimpleNamespace(Popen=lambda *args, **kwargs: calls.append(kwargs)),
+            subprocess=SimpleNamespace(STDOUT=-2, Popen=lambda *args, **kwargs: calls.append(kwargs)),
         ),
     )
     runner = SimpleNamespace(
@@ -227,6 +232,7 @@ def test_aisbench_child_can_import_repo_backend(tmp_path):
         benchmark_work_dir=str(tmp_path),
         profile_marker=None,
         fixed_input_tokens=2048,
+        benchmark_artifact_name="fixed-input-round",
     )
     method(runner)
     assert str(ROOT) in calls[0]["env"]["PYTHONPATH"].split(os.pathsep)
