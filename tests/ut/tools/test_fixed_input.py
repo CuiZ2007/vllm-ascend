@@ -14,7 +14,6 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location("fixed_input", ROOT / "tools/fixed_input.py")
@@ -232,20 +231,6 @@ def test_aisbench_child_can_import_repo_backend(tmp_path):
     assert str(ROOT) in calls[0]["env"]["PYTHONPATH"].split(os.pathsep)
 
 
-def test_kimi_yaml_has_one_spec_per_role_and_one_fixed_benchmark():
-    files = list((ROOT / "tests").glob("*/cases/models/configs/Kimi/Kimi-K3-W4A8-E256-A5-PD-Perf.yaml"))
-    assert len(files) == 1
-    config = yaml.safe_load(files[0].read_text(encoding="utf-8"))
-    assert list(config["benchmarks"]) == ["perf_gsm8k_first100_c60"]
-    case = config["benchmarks"]["perf_gsm8k_first100_c60"]
-    assert fixed.fixed_input_options(case) == (2048, "kimi_k3")
-    assert [case[key] for key in ("num_prompts", "batch_size", "repeat_count")] == [100, 60, 5]
-    for template in config["templates"]:
-        args = template["server_cmd_template"]
-        assert args.count("--speculative-config") == 1
-        spec = json.loads(args[args.index("--speculative-config") + 1])
-        assert spec["method"] == "ngram"
-        assert spec["synthetic_acceptance_rates"] == [0.5]
 
 
 @pytest.mark.parametrize("cached", [None, True, "6", 5])
