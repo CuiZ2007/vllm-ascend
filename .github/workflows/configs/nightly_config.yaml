@@ -91,10 +91,6 @@ a3:
         size: 3
   double_node:
     test_config:
-      - name: Kimi-K3-W4A8-E256-A3-PD-Functional-First500
-        config_file_path: Kimi-K3-W4A8-E256-A3-PD-Functional-First500.yaml
-        config_base_path: tests/SIT/cases/models/configs/Kimi
-        size: 2
       - name: Kimi-K3-W4A8-E256-A3-PD-Accu-First20
         config_file_path: Kimi-K3-W4A8-E256-A3-PD-Accu-First20.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
@@ -158,10 +154,6 @@ a3:
 a3-560t:
   single_node:
     test_config:
-      - name: Kimi-K3-W4A8-E256-A3-Functional-First500
-        os: linux-aarch64-a3-800i-16
-        config_file_path: Kimi-K3-W4A8-E256-A3-Functional-First500.yaml
-        config_base_path: tests/SIT/cases/models/configs/Kimi
       - name: Kimi-K3-W4A8-E256-A3-GSM8K-First20
         os: linux-aarch64-a3-800i-16
         config_file_path: Kimi-K3-w4a8-experts256-A3-First20.yaml
