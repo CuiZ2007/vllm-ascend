@@ -175,47 +175,41 @@ templates:
   - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8},"decode":{"dp_size":1,"tp_size":8}}}'
   - --enable-prefix-caching
 benchmarks:
-  purep_warmup:
-    repeat_count: 1
+  purep_warmup: &purep_warmup
     case_type: performance
     dataset_path: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-mxfp-QuaRot-experts256
     request_conf: vllm_api_general_stream
     dataset_conf: gsm8k/gsm8k_gen_0_shot_cot_str_perf
     num_prompts: 4
-    fixed_input_tokens: 2048
-    tokenizer_mode: kimi_k3
     max_out_len: 1
     batch_size: 4
     request_rate: 0
     temperature: 0
     top_p: 1.0
     seed: 42
-    baseline: 50
-    threshold: 50
     dataset_path_local: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     input_throughput_baseline: null
     input_throughput_threshold: null
     tpot_threshold: null
-  purep_first100_c60:
-    repeat_count: 5
+  purep_first100_c60: &purep_first100_c60
     case_type: performance
     dataset_path: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-mxfp-QuaRot-experts256
     request_conf: vllm_api_general_stream
     dataset_conf: gsm8k/gsm8k_gen_0_shot_cot_str_perf
     num_prompts: 100
-    fixed_input_tokens: 2048
-    tokenizer_mode: kimi_k3
     max_out_len: 1
     batch_size: 60
     request_rate: 0
     temperature: 0
     top_p: 1.0
     seed: 42
-    baseline: 50
-    threshold: 50
     dataset_path_local: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     input_throughput_baseline: null
     input_throughput_threshold: null
     tpot_threshold: null
+  purep_first100_c60_r02: *purep_first100_c60
+  purep_first100_c60_r03: *purep_first100_c60
+  purep_first100_c60_r04: *purep_first100_c60
+  purep_first100_c60_r05: *purep_first100_c60
