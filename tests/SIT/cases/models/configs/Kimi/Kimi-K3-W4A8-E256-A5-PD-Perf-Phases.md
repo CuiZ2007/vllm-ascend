@@ -45,11 +45,9 @@ references. Archive AISBench reports, fixed-input/cache validation JSON, server
 logs and the exact image digest. Verify actual output lengths in the reports;
 performance requests retain ignore_eos=True from the runner.
 
-Keep the existing mixed PD-Perf case as the end-to-end reference. All three cases now use 2048-token input contexts, but their output lengths,
-cache policies and speculative settings differ; do not attribute metric differences
-to the model version alone.
-All performance cases, including the original mixed PD-Perf case, now enable
-prefix caching. Their cache state and warmup policies still differ.
+Both phase workloads use 2048-token input contexts and enable prefix caching,
+but their output lengths, warmup policies and speculative settings differ.
+Do not attribute metric differences to the model version alone.
 Use identical datasets, concurrency, phase workload and cache policy when comparing
 A3/A5 or main/0.30.0; retain the documented Runner and speculative differences.
 

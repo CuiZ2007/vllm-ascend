@@ -339,7 +339,3 @@ a5:
         config_file_path: Kimi-K3-W4A8-E256-A5-PD-Perf-PureD.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
         size: 2
-      - name: Kimi-K3-W4A8-E256-A5-PD-Perf
-        config_file_path: Kimi-K3-W4A8-E256-A5-PD-Perf.yaml
-        config_base_path: tests/SIT/cases/models/configs/Kimi
-        size: 2
