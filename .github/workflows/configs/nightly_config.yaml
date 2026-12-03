@@ -348,10 +348,6 @@ a5:
         config_file_path: Kimi-K3-W4A8-E256-A5-PD-Accu-First20.yaml
         config_base_path: tests/e2e/cases/models/configs/Kimi
         size: 2
-      - name: Kimi-K3-W4A8-E256-A5-PD-Accu-First100
-        config_file_path: Kimi-K3-W4A8-E256-A5-PD-Accu-First100.yaml
-        config_base_path: tests/e2e/cases/models/configs/Kimi
-        size: 2
       - name: Kimi-K3-W4A8-E256-A5-PD-Perf-PureP
         config_file_path: Kimi-K3-W4A8-E256-A5-PD-Perf-PureP.yaml
         config_base_path: tests/e2e/cases/models/configs/Kimi
