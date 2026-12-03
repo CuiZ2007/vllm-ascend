@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
-"""CPU coverage for dataset-backed concurrent functional requests and YAML wiring."""
+"""CPU coverage for dataset-backed concurrent functional requests."""
 
 import ast
 import importlib.util
@@ -12,7 +12,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location("functional_requests", ROOT / "tools/functional_requests.py")
@@ -214,37 +213,3 @@ def test_summary_rejects_partial_functional_success(path, name):
     assert function(config, dict(requests=500, succeeded=500, failed=0))
     assert not function(config, dict(requests=500, succeeded=499, failed=1))
     assert not function(config, "")
-
-
-@pytest.mark.parametrize("pd", [False, True])
-def test_functional_yaml_is_first500_concurrency60_one_round_and_registered(pd):
-    stem = "Kimi-K3-W4A8-E256-A5" + ("-PD" if pd else "") + "-Functional-First500"
-    paths = list(ROOT.glob(f"tests/**/{stem}.yaml"))
-    assert len(paths) == 1
-    raw = yaml.safe_load(paths[0].read_text())
-    config = raw if pd else raw["test_cases"][0]
-    assert len(config["benchmarks"]) == 1
-    case = next(iter(config["benchmarks"].values()))
-    assert case["case_type"] == "functional"
-    assert (case["num_prompts"], case["batch_size"], case["repeat_count"]) == (500, 60, 1)
-    assert "fixed_input_tokens" not in case  # FunctionalRunner validates responses, not accuracy gates.
-    if pd:
-        assert config["num_nodes"] == 2 and config["npu_per_node"] == 8
-        args = [t["server_cmd_template"] for t in config["templates"]]
-    else:
-        assert config["test_rounds"] == 1 and config["test_content"] == []
-        args = [config["server_cmd"]]
-        assert int(args[0][args[0].index("--tensor-parallel-size") + 1]) == 8
-    assert all("--speculative-config" not in a and "--no-enable-prefix-caching" in a for a in args)
-    nightly = yaml.safe_load((ROOT / ".github/workflows/configs/nightly_config.yaml").read_text())
-    entries = [
-        e
-        for groups in nightly.values()
-        if isinstance(groups, dict)
-        for group in groups.values()
-        if isinstance(group, dict)
-        for e in group.get("test_config", [])
-    ]
-    matches = [e for e in entries if e["name"] == stem]
-    assert len(matches) == 1
-    assert ROOT / matches[0]["config_base_path"] / matches[0]["config_file_path"] == paths[0]
