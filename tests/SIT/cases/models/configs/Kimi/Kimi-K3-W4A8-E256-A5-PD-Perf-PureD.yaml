@@ -188,16 +188,12 @@ benchmarks:
     request_conf: vllm_api_general_stream
     dataset_conf: gsm8k/gsm8k_gen_0_shot_cot_str_perf
     num_prompts: 100
-    fixed_input_tokens: 2048
-    tokenizer_mode: kimi_k3
     max_out_len: 1
     batch_size: 60
     request_rate: 0
     temperature: 0
     top_p: 1.0
     seed: 42
-    baseline: 50
-    threshold: 50
     dataset_path_local: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     input_throughput_baseline: null
     input_throughput_threshold: null
@@ -209,21 +205,16 @@ benchmarks:
     request_conf: vllm_api_general_stream
     dataset_conf: gsm8k/gsm8k_gen_0_shot_cot_str_perf
     num_prompts: 100
-    fixed_input_tokens: 2048
-    tokenizer_mode: kimi_k3
     max_out_len: 1024
     batch_size: 60
     request_rate: 0
     temperature: 0
     top_p: 1.0
     seed: 42
-    baseline: 50
-    threshold: 50
     dataset_path_local: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     input_throughput_baseline: null
     input_throughput_threshold: null
     tpot_threshold: null
-    min_cached_tokens: 1536
   pured_first100_c60_r02: *pured_first100_c60
   pured_first100_c60_r03: *pured_first100_c60
   pured_first100_c60_r04: *pured_first100_c60
