@@ -181,8 +181,7 @@ templates:
   - --enable-prompt-tokens-details
   - --enable-prefix-caching
 benchmarks:
-  pured_warmup:
-    repeat_count: 1
+  pured_warmup: &pured_warmup
     case_type: performance
     dataset_path: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-mxfp-QuaRot-experts256
@@ -203,8 +202,7 @@ benchmarks:
     input_throughput_baseline: null
     input_throughput_threshold: null
     tpot_threshold: null
-  pured_first100_c60:
-    repeat_count: 5
+  pured_first100_c60: &pured_first100_c60
     case_type: performance
     dataset_path: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-mxfp-QuaRot-experts256
@@ -226,3 +224,7 @@ benchmarks:
     input_throughput_threshold: null
     tpot_threshold: null
     min_cached_tokens: 1536
+  pured_first100_c60_r02: *pured_first100_c60
+  pured_first100_c60_r03: *pured_first100_c60
+  pured_first100_c60_r04: *pured_first100_c60
+  pured_first100_c60_r05: *pured_first100_c60
