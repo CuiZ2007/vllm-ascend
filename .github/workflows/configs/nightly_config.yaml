@@ -137,16 +137,16 @@ a3:
         size: 4
   double_node:
     test_config:
-      - name: Kimi-K3-W4A8-E256-A3-PD-Accu-First100
-        config_file_path: Kimi-K3-W4A8-E256-A3-PD-Accu-First100.yaml
+      - name: Kimi-K3-W4A8-E256-A3-PD-Accu-First100_new
+        config_file_path: Kimi-K3-W4A8-E256-A3-PD-Accu-First100_new.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
         size: 2
-      - name: Kimi-K3-W4A8-E256-A3-PD-Perf-PureP
-        config_file_path: Kimi-K3-W4A8-E256-A3-PD-Perf-PureP.yaml
+      - name: Kimi-K3-W4A8-E256-A3-PD-Perf-PureP_new
+        config_file_path: Kimi-K3-W4A8-E256-A3-PD-Perf-PureP_new.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
         size: 2
-      - name: Kimi-K3-W4A8-E256-A3-PD-Perf-PureD
-        config_file_path: Kimi-K3-W4A8-E256-A3-PD-Perf-PureD.yaml
+      - name: Kimi-K3-W4A8-E256-A3-PD-Perf-PureD_new
+        config_file_path: Kimi-K3-W4A8-E256-A3-PD-Perf-PureD_new.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
         size: 2
       - name: Kimi-K3.1-Pro-W4A8-E256-A3-1P1D
@@ -188,9 +188,9 @@ a3:
 a3-560t:
   single_node:
     test_config:
-      - name: Kimi-K3-W4A8-E256-A3-GSM8K-First100
+      - name: Kimi-K3-W4A8-E256-A3-GSM8K-First100_new
         os: linux-aarch64-a3-800i-16
-        config_file_path: Kimi-K3-w4a8-experts256-A3-First100.yaml
+        config_file_path: Kimi-K3-w4a8-experts256-A3-First100_new.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
       - name: singlecard-ops-a3
         os: linux-aarch64-a3-800i-8
@@ -324,9 +324,9 @@ a5:
 #        size: 2
   single_node:
     test_config:
-      - name: Kimi-K3-W4A8-E256-A5-GSM8K-First100
+      - name: Kimi-K3-W4A8-E256-A5-GSM8K-First100_new
         os: linux-aarch64-a5-fed-8
-        config_file_path: Kimi-K3-W4A8-E256-A5.yaml
+        config_file_path: Kimi-K3-W4A8-E256-A5_new.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
       - name: qwen3.6-27B-w8a8c8-A5
         os: linux-aarch64-a5-fed-8
@@ -401,19 +401,15 @@ a5:
         config_base_path: tests/SIT/cases/models/configs/Step
   multi_node:
     test_config:
-      - name: Kimi-K3-W4A8-E256-A5-PD-Accu-First100
-        config_file_path: Kimi-K3-W4A8-E256-A5-PD-Accu-First100.yaml
-        config_base_path: tests/SIT/cases/models/configs/Kimi
-        size: 2
       - name: Kimi-K3-W4A8-E256-A5-PD-Accu-First100_new
         config_file_path: Kimi-K3-W4A8-E256-A5-PD-Accu-First100_new.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
         size: 2
-      - name: Kimi-K3-W4A8-E256-A5-PD-Perf-PureP
-        config_file_path: Kimi-K3-W4A8-E256-A5-PD-Perf-PureP.yaml
+      - name: Kimi-K3-W4A8-E256-A5-PD-Perf-PureP_new
+        config_file_path: Kimi-K3-W4A8-E256-A5-PD-Perf-PureP_new.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
         size: 2
-      - name: Kimi-K3-W4A8-E256-A5-PD-Perf-PureD
-        config_file_path: Kimi-K3-W4A8-E256-A5-PD-Perf-PureD.yaml
+      - name: Kimi-K3-W4A8-E256-A5-PD-Perf-PureD_new
+        config_file_path: Kimi-K3-W4A8-E256-A5-PD-Perf-PureD_new.yaml
         config_base_path: tests/SIT/cases/models/configs/Kimi
         size: 2

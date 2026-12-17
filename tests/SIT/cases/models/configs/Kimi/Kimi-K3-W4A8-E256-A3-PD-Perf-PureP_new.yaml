@@ -1,0 +1,277 @@
+# Case1-inspired K3 E256 adaptation; real NPU validation is pending.
+# Keep platform-specific target/draft weights; draft compatibility with E256 is unverified.
+# PP1/PCP1 and BF16/auto KV are explicit; no K3.1 indexer/FP8 settings are copied.
+# Tool parsers are configured, but these text workloads do not test tool calls.
+# Synthetic text length is checked against tokenizer and actual completion usage.
+# 100 requests, concurrency 60, five measured rounds; no calibrated performance gate.
+# Completion API avoids chat-template overhead; output uses ignore_eos in AISBench.
+# PureP: 128K -> 1; APC is disabled on both roles to measure uncached prefill.
+# Warmup runs four requests before five formal rounds.
+
+test_name: Kimi-K3-W4A8-E256-A3-PD-main-Perf-PureP_new
+model: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-experts256
+num_nodes: 2
+npu_per_node: 16
+dp_load_balancing: external
+routing:
+  type: disaggregated_prefill
+  groups:
+    prefiller:
+    - 0
+    decoder:
+    - 1
+config:
+- node_index: 0
+  port_start: 8100
+  dp_rpc_port: 13389
+  dp_size: 1
+  dp_size_local: 1
+  dp_rank_start: 0
+  tp_size: 16
+  cp_size: 1
+  pp_size: 1
+  dp_address: ${NODE_0_IP}
+- node_index: 1
+  port_start: 8100
+  dp_rpc_port: 13390
+  dp_size: 1
+  dp_size_local: 1
+  dp_rank_start: 0
+  tp_size: 16
+  cp_size: 1
+  pp_size: 1
+  dp_address: ${NODE_1_IP}
+templates:
+- node_index: 0
+  envs:
+    VLLM_USE_V2_MODEL_RUNNER: '1'
+    HCCL_BUFFSIZE: '1024'
+    PYTORCH_NPU_ALLOC_CONF: expandable_segments:True
+    OMP_NUM_THREADS: '1'
+    PYTHONHASHSEED: '42'
+    VLLM_ENGINE_READY_TIMEOUT_S: '7200'
+    VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: '3000'
+    VLLM_HOST_IP: ${LOCAL_IP}
+    SERVER_PORT: ${PORT}
+    ASCEND_RT_VISIBLE_DEVICES: ${VISIBLE_DEVICES}
+    LD_LIBRARY_PATH: /usr/local/Ascend/ascend-toolkit/latest/python/site-packages/mooncake:$LD_LIBRARY_PATH
+    TORCH_EXTENSIONS_DIR: /tmp/task12_kimi_k3_a3_purep_new/node-${NODE_INDEX}/dp-${DP_RANK}
+  server_cmd_template:
+  - --host
+  - 0.0.0.0
+  - --port
+  - $SERVER_PORT
+  - --data-parallel-size
+  - ${DP_SIZE}
+  - --data-parallel-address
+  - ${DP_ADDRESS}
+  - --data-parallel-rpc-port
+  - ${DP_RPC_PORT}
+  - --tensor-parallel-size
+  - ${TP_SIZE}
+  - --pipeline-parallel-size
+  - ${PP_SIZE}
+  - --prefill-context-parallel-size
+  - ${CP_SIZE}
+  - --decode-context-parallel-size
+  - '1'
+  - --enable-expert-parallel
+  - --distributed-executor-backend
+  - mp
+  - --trust-remote-code
+  - --tokenizer-mode
+  - kimi_k3
+  - --reasoning-parser
+  - kimi_k3
+  - --tool-call-parser
+  - kimi_k3
+  - --enable-auto-tool-choice
+  - --quantization
+  - ascend
+  - --kv-cache-dtype
+  - auto
+  - --dtype
+  - bfloat16
+  - --generation-config
+  - vllm
+  - --seed
+  - '42'
+  - --default-chat-template-kwargs
+  - '{"thinking_effort":"low"}'
+  - --enforce-eager
+  - --max-model-len
+  - '147456'
+  - --max-num-seqs
+  - '64'
+  - --max-num-batched-tokens
+  - '8192'
+  - --enable-chunked-prefill
+  - --block-size
+  - '768'
+  - --cp-kv-cache-interleave-size
+  - '768'
+  - --gpu-memory-utilization
+  - '0.85'
+  - --mm-processor-cache-gb
+  - '0'
+  - --limit-mm-per-prompt
+  - '{"vision_chunk":0}'
+  - --additional-config
+  - '{"enable_flashcomm1":true,"enable_mlapo":false,"enable_shared_expert_dp":true,"multistream_overlap_shared_expert":false,"enable_fused_mc2":0,"enable_force_eplb":false}'
+  - --speculative-config
+  - '{"method":"dspark","model":"/root/.cache/modelscope/hub/models/Eco-Tech/Kimi-K3-DSpark-MLA-NPU","num_speculative_tokens":3,"draft_tensor_parallel_size":16,"draft_sample_method":"greedy","enforce_eager":true}'
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":16,"pp_size":1,"pcp_size":1,"dcp_size":1},"decode":{"dp_size":1,"tp_size":16,"pp_size":1,"pcp_size":1,"dcp_size":16}}}'
+  - --enable-prompt-tokens-details
+  - --no-enable-prefix-caching
+- node_index: 1
+  envs:
+    VLLM_USE_V2_MODEL_RUNNER: '1'
+    HCCL_OP_EXPANSION_MODE: AIV
+    HCCL_BUFFSIZE: '1024'
+    PYTORCH_NPU_ALLOC_CONF: expandable_segments:True
+    OMP_NUM_THREADS: '1'
+    PYTHONHASHSEED: '42'
+    VLLM_ENGINE_READY_TIMEOUT_S: '7200'
+    VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: '3000'
+    VLLM_HOST_IP: ${LOCAL_IP}
+    SERVER_PORT: ${PORT}
+    ASCEND_RT_VISIBLE_DEVICES: ${VISIBLE_DEVICES}
+    LD_LIBRARY_PATH: /usr/local/Ascend/ascend-toolkit/latest/python/site-packages/mooncake:$LD_LIBRARY_PATH
+    TORCH_EXTENSIONS_DIR: /tmp/task12_kimi_k3_a3_purep_new/node-${NODE_INDEX}/dp-${DP_RANK}
+  server_cmd_template:
+  - --host
+  - 0.0.0.0
+  - --port
+  - $SERVER_PORT
+  - --data-parallel-size
+  - ${DP_SIZE}
+  - --data-parallel-address
+  - ${DP_ADDRESS}
+  - --data-parallel-rpc-port
+  - ${DP_RPC_PORT}
+  - --tensor-parallel-size
+  - ${TP_SIZE}
+  - --pipeline-parallel-size
+  - ${PP_SIZE}
+  - --prefill-context-parallel-size
+  - ${CP_SIZE}
+  - --enable-expert-parallel
+  - --distributed-executor-backend
+  - mp
+  - --trust-remote-code
+  - --tokenizer-mode
+  - kimi_k3
+  - --reasoning-parser
+  - kimi_k3
+  - --tool-call-parser
+  - kimi_k3
+  - --enable-auto-tool-choice
+  - --quantization
+  - ascend
+  - --kv-cache-dtype
+  - auto
+  - --dtype
+  - bfloat16
+  - --generation-config
+  - vllm
+  - --seed
+  - '42'
+  - --default-chat-template-kwargs
+  - '{"thinking_effort":"low"}'
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_DECODE_ONLY"}'
+  - --decode-context-parallel-size
+  - '16'
+  - --max-model-len
+  - '147456'
+  - --max-num-seqs
+  - '64'
+  - --max-num-batched-tokens
+  - '768'
+  - --enable-chunked-prefill
+  - --block-size
+  - '768'
+  - --cp-kv-cache-interleave-size
+  - '768'
+  - --gpu-memory-utilization
+  - '0.85'
+  - --mm-processor-cache-gb
+  - '0'
+  - --limit-mm-per-prompt
+  - '{"vision_chunk":0}'
+  - --additional-config
+  - '{"enable_flashcomm1":false,"enable_mlapo":true,"enable_shared_expert_dp":false,"multistream_overlap_shared_expert":true,"enable_fused_mc2":0,"enable_force_eplb":false,"scheduler_config":{"recompute_scheduler_enable":true}}'
+  - --speculative-config
+  - '{"method":"dspark","model":"/root/.cache/modelscope/hub/models/Eco-Tech/Kimi-K3-DSpark-MLA-NPU","num_speculative_tokens":3,"draft_tensor_parallel_size":16,"draft_sample_method":"greedy","enforce_eager":false}'
+  - --kv-transfer-config
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":16,"pp_size":1,"pcp_size":1,"dcp_size":1},"decode":{"dp_size":1,"tp_size":16,"pp_size":1,"pcp_size":1,"dcp_size":16}}}'
+  - --enable-prompt-tokens-details
+  - --no-enable-prefix-caching
+benchmarks:
+  prepare_purep_128k:
+    case_type: curl_cmd
+    cmds:
+    - |
+      python3 - <<'PY'
+      import json
+      from pathlib import Path
+      from types import SimpleNamespace
+      import requests
+      from tests.e2e.common.multi_node.external_dp.external_dp_config import ExternalDPConfigLoader
+      from tools.send_request import _generate_prompt_for_length
+
+      config = ExternalDPConfigLoader.from_yaml('tests/SIT/cases/models/configs/Kimi/Kimi-K3-W4A8-E256-A3-PD-Perf-PureP_new.yaml')
+      node = config.nodes[0]
+      server = SimpleNamespace(url_for=lambda *parts: 'http://' + node.ip + ':' + str(node.port_start) + '/' + '/'.join(parts))
+      prompt, actual = _generate_prompt_for_length(server, 'Kimi K3 long context performance input.', 131072)
+      assert actual == 131072, ('tokenizer length mismatch', actual)
+      url = 'http://' + config.routing.proxy_host + ':$SERVER_PORT/v1/completions'
+      response = requests.post(url, json={'model': config.model, 'prompt': prompt, 'max_tokens': 1, 'temperature': 0, 'ignore_eos': True}, timeout=7200)
+      response.raise_for_status()
+      assert response.json()['usage']['prompt_tokens'] == 131072, response.json().get('usage')
+      dataset = Path('/tmp/task12_kimi_k3_a3_purep_131072/gsm8k')
+      dataset.mkdir(parents=True, exist_ok=True)
+      row = json.dumps({'question': prompt, 'answer': '#### 0'}, ensure_ascii=False) + '\n'
+      for split in ('train', 'test'):
+          (dataset / (split + '.jsonl')).write_text(row * 100, encoding='utf-8')
+      print('Prepared 100 synthetic prompts with exactly 131072 input tokens:', dataset)
+      PY
+  purep_128k_warmup:
+    case_type: performance
+    dataset_path: /tmp/task12_kimi_k3_a3_purep_131072/gsm8k
+    dataset_path_local: /tmp/task12_kimi_k3_a3_purep_131072/gsm8k
+    model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-experts256
+    request_conf: vllm_api_general_stream
+    dataset_conf: gsm8k/gsm8k_gen_0_shot_cot_str_perf
+    num_prompts: 4
+    max_out_len: 1
+    batch_size: 4
+    request_rate: 0
+    temperature: 0
+    top_p: 1.0
+    seed: 42
+    input_throughput_baseline: null
+    input_throughput_threshold: null
+    tpot_threshold: null
+  purep_128k_c60_r01: &id001
+    case_type: performance
+    dataset_path: /tmp/task12_kimi_k3_a3_purep_131072/gsm8k
+    dataset_path_local: /tmp/task12_kimi_k3_a3_purep_131072/gsm8k
+    model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-experts256
+    request_conf: vllm_api_general_stream
+    dataset_conf: gsm8k/gsm8k_gen_0_shot_cot_str_perf
+    num_prompts: 100
+    max_out_len: 1
+    batch_size: 60
+    request_rate: 0
+    temperature: 0
+    top_p: 1.0
+    seed: 42
+    input_throughput_baseline: null
+    input_throughput_threshold: null
+    tpot_threshold: null
+  purep_128k_c60_r02: *id001
+  purep_128k_c60_r03: *id001
+  purep_128k_c60_r04: *id001
+  purep_128k_c60_r05: *id001

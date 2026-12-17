@@ -1,9 +1,11 @@
-# Draft: hardware execution and baseline calibration are pending.
-# Reference: https://github.com/vllm-project/vllm-ascend/pull/20101
-# Two A5 nodes: node 0 = Prefill, node 1 = Decode; TP8/EP8 per role.
-# Read Kimi-K3-W4A8-E256-A5-PD-README.md before running.
-# Performance warmup jobs only prime the service and have no metric gate.
-test_name: Kimi-K3-W4A8-E256-A5-PD-main-Accu-First20
+# Case1-inspired K3 E256 adaptation; real NPU validation is pending.
+# Keep platform-specific target/draft weights; draft compatibility with E256 is unverified.
+# PP1/PCP1 and BF16/auto KV are explicit; no K3.1 indexer/FP8 settings are copied.
+# Tool parsers are configured, but these text workloads do not test tool calls.
+# P target/draft are eager; D target/draft allow graphs; DCP is 1/TP on P/D.
+# Accuracy baseline/threshold are inherited and still require calibration.
+
+test_name: Kimi-K3-W4A8-E256-A5-PD-main-Accu-First20_new
 model: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-mxfp-QuaRot-experts256
 num_nodes: 2
 npu_per_node: 8
@@ -23,6 +25,8 @@ config:
   dp_size_local: 1
   dp_rank_start: 0
   tp_size: 8
+  cp_size: 1
+  pp_size: 1
   dp_address: ${NODE_0_IP}
 - node_index: 1
   port_start: 8100
@@ -31,6 +35,8 @@ config:
   dp_size_local: 1
   dp_rank_start: 0
   tp_size: 8
+  cp_size: 1
+  pp_size: 1
   dp_address: ${NODE_1_IP}
 templates:
 - node_index: 0
@@ -47,7 +53,7 @@ templates:
     SERVER_PORT: ${PORT}
     ASCEND_RT_VISIBLE_DEVICES: ${VISIBLE_DEVICES}
     LD_LIBRARY_PATH: /usr/local/Ascend/ascend-toolkit/latest/python/site-packages/mooncake:$LD_LIBRARY_PATH
-    TORCH_EXTENSIONS_DIR: /tmp/task4_kimi_k3_main_accuracy/node-${NODE_INDEX}/dp-${DP_RANK}
+    TORCH_EXTENSIONS_DIR: /tmp/task12_kimi_k3_a5_accuracy_new/node-${NODE_INDEX}/dp-${DP_RANK}
   server_cmd_template:
   - --host
   - 0.0.0.0
@@ -55,14 +61,18 @@ templates:
   - $SERVER_PORT
   - --data-parallel-size
   - ${DP_SIZE}
-  - --data-parallel-rank
-  - ${DP_RANK}
   - --data-parallel-address
   - ${DP_ADDRESS}
   - --data-parallel-rpc-port
   - ${DP_RPC_PORT}
   - --tensor-parallel-size
   - ${TP_SIZE}
+  - --pipeline-parallel-size
+  - ${PP_SIZE}
+  - --prefill-context-parallel-size
+  - ${CP_SIZE}
+  - --decode-context-parallel-size
+  - '1'
   - --enable-expert-parallel
   - --distributed-executor-backend
   - mp
@@ -71,8 +81,13 @@ templates:
   - kimi_k3
   - --reasoning-parser
   - kimi_k3
+  - --tool-call-parser
+  - kimi_k3
+  - --enable-auto-tool-choice
   - --quantization
   - ascend
+  - --kv-cache-dtype
+  - auto
   - --dtype
   - bfloat16
   - --generation-config
@@ -85,11 +100,11 @@ templates:
   - --max-model-len
   - '4096'
   - --max-num-seqs
-  - '100'
+  - '64'
   - --max-num-batched-tokens
-  - '3072'
+  - '16384'
   - --enable-chunked-prefill
-  - --no-enable-prefix-caching
+  - --enable-prefix-caching
   - --block-size
   - '768'
   - --cp-kv-cache-interleave-size
@@ -101,9 +116,11 @@ templates:
   - --limit-mm-per-prompt
   - '{"vision_chunk":0}'
   - --additional-config
-  - '{"enable_flashcomm1":true}'
+  - '{"enable_flashcomm1":true,"enable_mlapo":false,"enable_shared_expert_dp":true,"multistream_overlap_shared_expert":false,"enable_fused_mc2":0,"enable_force_eplb":false}'
+  - --speculative-config
+  - '{"method":"dspark","model":"/root/.cache/modelscope/hub/models/Inferact/Kimi-K3-DSpark-Block5","num_speculative_tokens":3,"draft_tensor_parallel_size":8,"draft_sample_method":"greedy","enforce_eager":true}'
   - --kv-transfer-config
-  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8},"decode":{"dp_size":1,"tp_size":8}}}'
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8,"pp_size":1,"pcp_size":1,"dcp_size":1},"decode":{"dp_size":1,"tp_size":8,"pp_size":1,"pcp_size":1,"dcp_size":8}}}'
 - node_index: 1
   envs:
     VLLM_USE_V2_MODEL_RUNNER: '1'
@@ -118,7 +135,7 @@ templates:
     SERVER_PORT: ${PORT}
     ASCEND_RT_VISIBLE_DEVICES: ${VISIBLE_DEVICES}
     LD_LIBRARY_PATH: /usr/local/Ascend/ascend-toolkit/latest/python/site-packages/mooncake:$LD_LIBRARY_PATH
-    TORCH_EXTENSIONS_DIR: /tmp/task4_kimi_k3_main_accuracy/node-${NODE_INDEX}/dp-${DP_RANK}
+    TORCH_EXTENSIONS_DIR: /tmp/task12_kimi_k3_a5_accuracy_new/node-${NODE_INDEX}/dp-${DP_RANK}
   server_cmd_template:
   - --host
   - 0.0.0.0
@@ -126,14 +143,16 @@ templates:
   - $SERVER_PORT
   - --data-parallel-size
   - ${DP_SIZE}
-  - --data-parallel-rank
-  - ${DP_RANK}
   - --data-parallel-address
   - ${DP_ADDRESS}
   - --data-parallel-rpc-port
   - ${DP_RPC_PORT}
   - --tensor-parallel-size
   - ${TP_SIZE}
+  - --pipeline-parallel-size
+  - ${PP_SIZE}
+  - --prefill-context-parallel-size
+  - ${CP_SIZE}
   - --enable-expert-parallel
   - --distributed-executor-backend
   - mp
@@ -142,8 +161,13 @@ templates:
   - kimi_k3
   - --reasoning-parser
   - kimi_k3
+  - --tool-call-parser
+  - kimi_k3
+  - --enable-auto-tool-choice
   - --quantization
   - ascend
+  - --kv-cache-dtype
+  - auto
   - --dtype
   - bfloat16
   - --generation-config
@@ -152,15 +176,18 @@ templates:
   - '42'
   - --default-chat-template-kwargs
   - '{"thinking_effort":"low"}'
-  - --enforce-eager
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_DECODE_ONLY"}'
+  - --decode-context-parallel-size
+  - '8'
   - --max-model-len
   - '4096'
   - --max-num-seqs
-  - '100'
+  - '64'
   - --max-num-batched-tokens
   - '768'
   - --enable-chunked-prefill
-  - --no-enable-prefix-caching
+  - --enable-prefix-caching
   - --block-size
   - '768'
   - --cp-kv-cache-interleave-size
@@ -172,11 +199,13 @@ templates:
   - --limit-mm-per-prompt
   - '{"vision_chunk":0}'
   - --additional-config
-  - '{"enable_flashcomm1":true}'
+  - '{"enable_flashcomm1":false,"enable_mlapo":true,"enable_shared_expert_dp":false,"multistream_overlap_shared_expert":true,"enable_fused_mc2":0,"enable_force_eplb":false,"scheduler_config":{"recompute_scheduler_enable":true}}'
+  - --speculative-config
+  - '{"method":"dspark","model":"/root/.cache/modelscope/hub/models/Inferact/Kimi-K3-DSpark-Block5","num_speculative_tokens":3,"draft_tensor_parallel_size":8,"draft_sample_method":"greedy","enforce_eager":false}'
   - --kv-transfer-config
-  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8},"decode":{"dp_size":1,"tp_size":8}}}'
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8,"pp_size":1,"pcp_size":1,"dcp_size":1},"decode":{"dp_size":1,"tp_size":8,"pp_size":1,"pcp_size":1,"dcp_size":8}}}'
 benchmarks:
-  gsm8k_first20_c1: &gsm8k_first20_c1
+  gsm8k_first20_c1:
     case_type: accuracy
     dataset_path: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
     dataset_path_local: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k

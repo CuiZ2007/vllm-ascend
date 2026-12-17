@@ -1,0 +1,100 @@
+# Case1-inspired K3 E256 adaptation; real NPU validation is pending.
+# Keep platform-specific target/draft weights; draft compatibility with E256 is unverified.
+# PP1/PCP1 and BF16/auto KV are explicit; no K3.1 indexer/FP8 settings are copied.
+# Tool parsers are configured, but these text workloads do not test tool calls.
+# Single-node mixed P/D: target FULL_DECODE_ONLY, eager draft, DCP1, no KV connector.
+# HCCL expansion mode is intentionally unset for mixed deployment.
+# Accuracy baseline/threshold are inherited and still require calibration.
+
+test_cases:
+- name: Kimi-K3-W4A8-E256-A5-GSM8K-First20_new
+  test_rounds: 1
+  model: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-mxfp-QuaRot-experts256
+  envs:
+    SERVER_PORT: '8080'
+    HCCL_BUFFSIZE: '800'
+    PYTORCH_NPU_ALLOC_CONF: expandable_segments:True
+    OMP_NUM_THREADS: '1'
+    VLLM_ENGINE_READY_TIMEOUT_S: '7200'
+    VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: '3000'
+    VLLM_USE_V2_MODEL_RUNNER: '1'
+    PYTHONHASHSEED: '42'
+    TORCH_EXTENSIONS_DIR: /tmp/task12_kimi_k3_a5_single_new
+  server_cmd:
+  - --host
+  - 0.0.0.0
+  - --port
+  - $SERVER_PORT
+  - --data-parallel-size
+  - '1'
+  - --tensor-parallel-size
+  - '8'
+  - --pipeline-parallel-size
+  - '1'
+  - --prefill-context-parallel-size
+  - '1'
+  - --decode-context-parallel-size
+  - '1'
+  - --enable-expert-parallel
+  - --distributed-executor-backend
+  - mp
+  - --trust-remote-code
+  - --tokenizer-mode
+  - kimi_k3
+  - --reasoning-parser
+  - kimi_k3
+  - --tool-call-parser
+  - kimi_k3
+  - --enable-auto-tool-choice
+  - --quantization
+  - ascend
+  - --kv-cache-dtype
+  - auto
+  - --dtype
+  - bfloat16
+  - --generation-config
+  - vllm
+  - --seed
+  - '42'
+  - --default-chat-template-kwargs
+  - '{"thinking_effort":"low"}'
+  - --max-model-len
+  - '4096'
+  - --max-num-seqs
+  - '64'
+  - --max-num-batched-tokens
+  - '16384'
+  - --enable-chunked-prefill
+  - --enable-prefix-caching
+  - --block-size
+  - '768'
+  - --cp-kv-cache-interleave-size
+  - '768'
+  - --gpu-memory-utilization
+  - '0.85'
+  - --mm-processor-cache-gb
+  - '0'
+  - --limit-mm-per-prompt
+  - '{"vision_chunk":0}'
+  - --additional-config
+  - '{"enable_flashcomm1":true,"enable_mlapo":false,"enable_shared_expert_dp":false,"multistream_overlap_shared_expert":false,"enable_fused_mc2":0,"enable_force_eplb":false,"scheduler_config":{"recompute_scheduler_enable":false}}'
+  - --speculative-config
+  - '{"method":"dspark","model":"/root/.cache/modelscope/hub/models/Inferact/Kimi-K3-DSpark-Block5","num_speculative_tokens":3,"draft_tensor_parallel_size":8,"draft_sample_method":"greedy","enforce_eager":true}'
+  - --compilation-config
+  - '{"cudagraph_mode":"FULL_DECODE_ONLY"}'
+  test_content: []
+  benchmarks:
+    gsm8k_first20_c1:
+      case_type: accuracy
+      dataset_path: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
+      dataset_path_local: /root/.cache/modelscope/hub/datasets/CuiZ2007/gsm8k
+      request_conf: vllm_api_general_chat
+      dataset_conf: gsm8k/gsm8k_gen_4_shot_cot_str
+      num_prompts: 20
+      max_out_len: 1024
+      batch_size: 1
+      temperature: 0
+      top_p: 1.0
+      seed: 42
+      baseline: 50.0
+      threshold: 50.0
