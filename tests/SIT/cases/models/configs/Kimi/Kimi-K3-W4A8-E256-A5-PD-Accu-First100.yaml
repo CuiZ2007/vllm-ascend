@@ -1,8 +1,6 @@
 # Draft: hardware execution and baseline calibration are pending.
 # Reference: https://github.com/vllm-project/vllm-ascend/pull/20101
 # Two A5 nodes: node 0 = Prefill, node 1 = Decode; TP8/EP8 per role.
-# Read Kimi-K3-W4A8-E256-A5-PD-README.md before running.
-# Performance warmup jobs only prime the service and have no metric gate.
 test_name: Kimi-K3-W4A8-E256-A5-PD-main-Accu-First100
 model: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-mxfp-QuaRot-experts256
 num_nodes: 2
@@ -55,8 +53,6 @@ templates:
   - $SERVER_PORT
   - --data-parallel-size
   - ${DP_SIZE}
-  - --data-parallel-rank
-  - ${DP_RANK}
   - --data-parallel-address
   - ${DP_ADDRESS}
   - --data-parallel-rpc-port
@@ -126,8 +122,6 @@ templates:
   - $SERVER_PORT
   - --data-parallel-size
   - ${DP_SIZE}
-  - --data-parallel-rank
-  - ${DP_RANK}
   - --data-parallel-address
   - ${DP_ADDRESS}
   - --data-parallel-rpc-port
