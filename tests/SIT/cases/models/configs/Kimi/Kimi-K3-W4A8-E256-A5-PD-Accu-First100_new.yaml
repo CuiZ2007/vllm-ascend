@@ -1,6 +1,7 @@
 # Case1-inspired two-node K3 E256 configuration; NPU validation is pending.
 # Keep the original First100 case as the eager, non-speculative reference.
-# P/D each use TP8/DP1/EP; only D uses DCP8 and FULL_DECODE_ONLY.
+# P/D explicitly use TP8/DP1/PP1/PCP1/EP; DCP is 1/8 on P/D.
+# Only D uses FULL_DECODE_ONLY; disabled optimization switches are explicit.
 # P keeps both target and draft eager; D permits graph execution for both.
 # Use the K3 950DT draft from docs/source/tutorials/models/Kimi-K3.md.
 # CI must mount the target, dataset, and the Inferact/Kimi-K3-DSpark-Block5 draft.
@@ -31,6 +32,8 @@ config:
   dp_size_local: 1
   dp_rank_start: 0
   tp_size: 8
+  cp_size: 1
+  pp_size: 1
   dp_address: ${NODE_0_IP}
 - node_index: 1
   port_start: 8100
@@ -39,6 +42,8 @@ config:
   dp_size_local: 1
   dp_rank_start: 0
   tp_size: 8
+  cp_size: 1
+  pp_size: 1
   dp_address: ${NODE_1_IP}
 templates:
 - node_index: 0
@@ -69,6 +74,12 @@ templates:
   - ${DP_RPC_PORT}
   - --tensor-parallel-size
   - ${TP_SIZE}
+  - --pipeline-parallel-size
+  - ${PP_SIZE}
+  - --prefill-context-parallel-size
+  - ${CP_SIZE}
+  - --decode-context-parallel-size
+  - '1'
   - --enable-expert-parallel
   - --distributed-executor-backend
   - mp
@@ -116,7 +127,7 @@ templates:
   - --speculative-config
   - '{"method":"dspark","model":"/root/.cache/modelscope/hub/models/Inferact/Kimi-K3-DSpark-Block5","num_speculative_tokens":3,"draft_tensor_parallel_size":8,"draft_sample_method":"greedy","enforce_eager":true}'
   - --kv-transfer-config
-  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8},"decode":{"dp_size":1,"tp_size":8,"dcp_size":8}}}'
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_producer","kv_port":"30000","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8,"pp_size":1,"pcp_size":1,"dcp_size":1},"decode":{"dp_size":1,"tp_size":8,"pp_size":1,"pcp_size":1,"dcp_size":8}}}'
 - node_index: 1
   envs:
     VLLM_USE_V2_MODEL_RUNNER: '1'
@@ -145,6 +156,10 @@ templates:
   - ${DP_RPC_PORT}
   - --tensor-parallel-size
   - ${TP_SIZE}
+  - --pipeline-parallel-size
+  - ${PP_SIZE}
+  - --prefill-context-parallel-size
+  - ${CP_SIZE}
   - --enable-expert-parallel
   - --distributed-executor-backend
   - mp
@@ -191,11 +206,11 @@ templates:
   - --limit-mm-per-prompt
   - '{"vision_chunk":0}'
   - --additional-config
-  - '{"enable_mlapo":true,"multistream_overlap_shared_expert":true,"scheduler_config":{"recompute_scheduler_enable":true}}'
+  - '{"enable_flashcomm1":false,"enable_mlapo":true,"enable_shared_expert_dp":false,"multistream_overlap_shared_expert":true,"enable_fused_mc2":0,"enable_force_eplb":false,"scheduler_config":{"recompute_scheduler_enable":true}}'
   - --speculative-config
   - '{"method":"dspark","model":"/root/.cache/modelscope/hub/models/Inferact/Kimi-K3-DSpark-Block5","num_speculative_tokens":3,"draft_tensor_parallel_size":8,"draft_sample_method":"greedy","enforce_eager":false}'
   - --kv-transfer-config
-  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8},"decode":{"dp_size":1,"tp_size":8,"dcp_size":8}}}'
+  - '{"kv_connector":"MooncakeConnectorV2","kv_role":"kv_consumer","kv_port":"30100","kv_connector_extra_config":{"prefill":{"dp_size":1,"tp_size":8,"pp_size":1,"pcp_size":1,"dcp_size":1},"decode":{"dp_size":1,"tp_size":8,"pp_size":1,"pcp_size":1,"dcp_size":8}}}'
 benchmarks:
   gsm8k_first100_c60: &gsm8k_first100_c60
     case_type: accuracy
