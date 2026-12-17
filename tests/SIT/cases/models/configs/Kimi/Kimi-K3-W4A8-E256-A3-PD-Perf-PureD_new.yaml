@@ -215,7 +215,6 @@ templates:
 benchmarks:
   prepare_pured_16k:
     case_type: curl_cmd
-    stop_on_failure: true
     cmds:
     - |
       python3 - <<'PY'
@@ -244,7 +243,6 @@ benchmarks:
       PY
   reset_before_pured_16k_r01: &id001
     case_type: curl_cmd
-    stop_on_failure: true
     cmds:
     - |
       python3 - <<'PY'
@@ -256,7 +254,6 @@ benchmarks:
       PY
   pured_16k_warmup_r01: &id002
     case_type: performance
-    stop_on_failure: true
     dataset_path: /tmp/task12_kimi_k3_a3_pured_16384/gsm8k
     dataset_path_local: /tmp/task12_kimi_k3_a3_pured_16384/gsm8k
     model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-experts256
@@ -274,7 +271,6 @@ benchmarks:
     tpot_threshold: null
   check_warm_prefix_pured_16k_c60_r01: &id003
     case_type: curl_cmd
-    stop_on_failure: true
     cmds:
     - |
       python3 - <<'PY'
@@ -296,7 +292,6 @@ benchmarks:
       PY
   pured_16k_c60_r01: &id004
     case_type: performance
-    stop_on_failure: true
     dataset_path: /tmp/task12_kimi_k3_a3_pured_16384/gsm8k
     dataset_path_local: /tmp/task12_kimi_k3_a3_pured_16384/gsm8k
     model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-experts256
@@ -330,7 +325,6 @@ benchmarks:
   pured_16k_c60_r05: *id004
   prepare_pured_128k:
     case_type: curl_cmd
-    stop_on_failure: true
     cmds:
     - |
       python3 - <<'PY'
@@ -360,7 +354,6 @@ benchmarks:
   reset_before_pured_128k_r01: *id001
   pured_128k_warmup_r01: &id005
     case_type: performance
-    stop_on_failure: true
     dataset_path: /tmp/task12_kimi_k3_a3_pured_131072/gsm8k
     dataset_path_local: /tmp/task12_kimi_k3_a3_pured_131072/gsm8k
     model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-experts256
@@ -378,7 +371,6 @@ benchmarks:
     tpot_threshold: null
   check_warm_prefix_pured_128k_c60_r01: &id006
     case_type: curl_cmd
-    stop_on_failure: true
     cmds:
     - |
       python3 - <<'PY'
@@ -400,7 +392,6 @@ benchmarks:
       PY
   pured_128k_c60_r01: &id007
     case_type: performance
-    stop_on_failure: true
     dataset_path: /tmp/task12_kimi_k3_a3_pured_131072/gsm8k
     dataset_path_local: /tmp/task12_kimi_k3_a3_pured_131072/gsm8k
     model_path: /root/.cache/modelscope/hub/models/CuiZ2007/Kimi-K3-w4a8-experts256

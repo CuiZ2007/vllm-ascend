@@ -525,9 +525,6 @@ def run_aisbench_cases(model, port, aisbench_cases, server_args="", host_ip="loc
             aisbench_errors.append([aisbench_case, e])
             logging.error("[%d/%d] Benchmark failed: %s, reason: %s", idx, total, benchmark_name, e)
             print(e)
-            # Invalid setup or cache warmup must not produce dependent measurements.
-            if aisbench_case.get("stop_on_failure", False):
-                raise
     for failed_case, error_info in aisbench_errors:
         error_msg = f"The following aisbench case failed: {failed_case}, reason is {error_info}"
         if server_args:
