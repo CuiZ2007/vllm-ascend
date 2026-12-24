@@ -215,7 +215,9 @@ vLLM Ascend revision.
 
 ### 5.1 Single-Node Colocated Deployment {: #51-single-node-colocated-deployment }
 
-=== "950DT products"
+=== "950 products"
+
+    950PR and 950DT use the same configuration.
 
     This example uses DP8/TP1/EP8 on one eight-NPU server. Set `MODEL_PATH`
     to the local checkpoint path.
@@ -1095,6 +1097,7 @@ vLLM Ascend revision.
     export VLLM_USE_FASTOKENS=1
     export VLLM_ENGINE_READY_TIMEOUT_S=36000
     export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+    export HCCL_EXEC_TIMEOUT=3600
     export HCCL_BUFFSIZE=1024
     export HCCL_OP_EXPANSION_MODE="AIV"
     export ASCEND_RT_VISIBLE_DEVICES=$1
@@ -1192,6 +1195,7 @@ vLLM Ascend revision.
     export GLOO_SOCKET_IFNAME="$NIC_NAME"
     export TP_SOCKET_IFNAME="$NIC_NAME"
     export HCCL_SOCKET_IFNAME="$NIC_NAME"
+    export HCCL_EXEC_TIMEOUT=3600
     export HCCL_BUFFSIZE=4096
     export ASCEND_RT_VISIBLE_DEVICES=$1
 
@@ -1352,6 +1356,20 @@ vLLM Ascend revision.
     - Both roles use DSpark with five speculative tokens. Prefill runs the target
       model in eager mode. Decode uses `FULL_DECODE_ONLY` for the target model
       and allows graph execution for the DSpark draft model as well.
+
+      For A3 W4A8 performance tests with direct PD or a Memcache pool, you can
+      use a fixed DSpark acceptance rate to reduce performance fluctuations.
+      To do so, replace `--speculative-config` only on the Decode node as shown below.
+
+      ```bash
+      --speculative-config '{
+        "method": "dspark",
+        "num_speculative_tokens": 5,
+        "rejection_sample_method": "synthetic",
+        "synthetic_acceptance_length": 4.4
+      }'
+      ```
+
     - `--engram-config '{"cpu_offload":true,"dp_shared_memory":true}'` keeps the
       Engram table in host memory and lets local DP ranks share the host-memory
       allocation. `dp_shared_memory` is required on A3 when `cpu_offload` is
@@ -2343,6 +2361,7 @@ Select the tab for the target hardware.
     export VLLM_USE_FASTOKENS=1
     export VLLM_ENGINE_READY_TIMEOUT_S=36000
     export PYTORCH_NPU_ALLOC_CONF=expandable_segments:True
+    export HCCL_EXEC_TIMEOUT=3600
     export HCCL_BUFFSIZE=1024
     export HCCL_OP_EXPANSION_MODE="AIV"
     export ASCEND_RT_VISIBLE_DEVICES=$1
@@ -2470,6 +2489,7 @@ Select the tab for the target hardware.
     export GLOO_SOCKET_IFNAME="$NIC_NAME"
     export TP_SOCKET_IFNAME="$NIC_NAME"
     export HCCL_SOCKET_IFNAME="$NIC_NAME"
+    export HCCL_EXEC_TIMEOUT=3600
     export HCCL_BUFFSIZE=4096
     export ASCEND_RT_VISIBLE_DEVICES=$1
 
