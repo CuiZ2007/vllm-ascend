@@ -791,7 +791,7 @@ vLLM Ascend revision.
         --decoder-ports 7100 7101 7102 7103 7104 7105 7106 7107
     ```
 
-    Alternatively, use the MindIE-Motor Coordinator as the inference proxy for PD disaggregation.
+    Alternatively, use the MindIE Motor Coordinator as the inference proxy for PD disaggregation.
 
     ```shell
     P_IP="<PREFILL_IP>"
@@ -1769,7 +1769,7 @@ vLLM Ascend revision.
     - Both roles use `MooncakeConnectorV2` with
       `"pull_transfer_mode": "batch"`. The default `request` mode can trigger
       `507001` on idle DP-rank dummy-batch graph replay; batch mode was used
-      for the validated 16K, 128K, and 1M matrix, including high-concurrency
+      for the validated 16k, 128k, and 1M matrix, including high-concurrency
       pure-Decode and PD runs.
     - `HCCL_IF_IP` and the socket interface variables must select the same
       high-speed service network used by the configured node IPs.
@@ -1832,7 +1832,12 @@ Select the tab for the target hardware.
 
     Install `memfabric-hybrid` and `memcache-hybrid` on both nodes using the
     [Memcache backend guide](../../user_guide/feature_guide/kv_cache_pool_ascend_store.md#scenario-2-memcache-backend).
-    Use `device_urma` for Device UB, or `device_uboe` for UBOE.
+    Use `device_urma` for Device UB. For UBoE, check the
+    [MemFabric hardware support table](https://memfabric-hybrid.readthedocs.io/zh-cn/latest/wiki/user_guide/basic_configuration/hardware_support/#a5)
+    for your server model. On supported UBoE systems, use `device_uboe` with
+    MemFabric 1.3.x starting at 1.3.1. With MemFabric 1.5.0 or later, keep
+    `device_urma` and run `export MF_DEVICE_URMA_ENABLE_UBOE=1` before
+    starting vLLM on both Prefill and Decode nodes.
 
     Create `meta.conf` on the MetaService node:
 
@@ -2138,7 +2143,7 @@ Select the tab for the target hardware.
         --decoder-ports 7100 7101 7102 7103 7104 7105 7106 7107
     ```
 
-    Alternatively, use the MindIE-Motor Coordinator as the inference proxy for PD disaggregation.
+    Alternatively, use the MindIE Motor Coordinator as the inference proxy for PD disaggregation.
 
     ```shell
     P_IP="<PREFILL_IP>"
@@ -2710,7 +2715,7 @@ Select the tab for the target hardware.
 
     Each vLLM worker starts an embedded LocalService. `dram.size` is the
     DRAM contributed by each LocalService. With eight workers per node,
-    `25GB` per worker contributes 200 GB per node. `10` GiB of UBS IO per
+    `25GB` per worker contributes 200 GB per node. `10` GiB of UBS I/O per
     worker reserves another 80 GiB per node; reserve host memory for Engram,
     model loading, and the operating system on top of that. `max.dram.size`
     must be at least the largest `dram.size` contributed by any LocalService;
@@ -3360,7 +3365,7 @@ output length, and concurrency. Keep DP4/TP4 for A3 single-node deployment.
 For A3 W4A8 PD deployment, the defaults are DP4/PCP4/TP1 for Prefill and
 DP16/TP1 for Decode. [DP16/PCP1/TP1](#922-a3-prefill-dp16) is an optional
 peak-performance Prefill configuration that improved performance in the
-128K-token input benchmark.
+128k-token input benchmark.
 
 For A2 PD deployment, keep Prefill DP2/TP1/PCP4 with
 `--max-num-batched-tokens` at `4096`, Prefill KV fixed with
@@ -3415,7 +3420,7 @@ for parameter details.
 
 The A3 W4A8 Prefill node supports DP16/PCP1/TP1 for peak-performance
 benchmarks. DP16 can deliver larger gains on long-sequence workloads.
-In our benchmark with 128K-token inputs, Prefill performance improved
+In our benchmark with 128k-token inputs, Prefill performance improved
 compared with the default DP4/PCP4/TP1 configuration.
 
 Use the A3 Prefill script from [standard 1P1D](#deepseek-v41-a3-prefill)
@@ -3532,7 +3537,7 @@ For common environment, installation, and parameter issues, refer to the
   validated with W4A8 weights for startup, smoke requests, and 16k-input
   serving only; long-context and high-concurrency performance remain
   unqualified. The A2 Memcache KV Cache Pool variant has been validated with
-  W4A8 weights for startup, smoke requests, and 128K multi-prefix serving at
+  W4A8 weights for startup, smoke requests, and 128k multi-prefix serving at
   concurrency 30; higher concurrency and other workloads are not qualified.
 - In the A2 PD example, both Prefill and Decode fix the KV cache with
   `--kv-cache-memory-bytes`, so `--gpu-memory-utilization` does not determine
