@@ -67,7 +67,7 @@ NPU `block_ids` are always included in report detail. Decoding token ids to text
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `level` | str \| int | `"basic"` | Active level for Ascend-owned MS Service Metric handlers: `basic` or `detail` (also `0`–`1`). `basic` keeps only low-overhead metrics on; `detail` additionally enables per-step and other more expensive metrics. Applied in this process on startup and on each accepted hot-reload, same moments as `ascend_log`. See [ms_service_metric.md](../ms_service_metric.md) for the level-picking rule and the file/endpoint channel warning. |
+| `level` | str \| int | `"basic"` | Active level for Ascend-owned MS Service Metric handlers: `basic` or `detail` (also `0`–`1`). `basic` keeps only low-overhead metrics on; `detail` additionally enables per-step and other more expensive metrics. Applied in this process on startup and on each accepted hot-reload, same moments as `ascend_log`. See [ms_service_metric.md](./ms_service_metric.md) for the level-picking rule and the file/endpoint channel warning. |
 
 Handlers record a metric when its declared level is less than or equal to this value. Metrics emitted by `ms_service_metric.provider_handlers` are not gated here.
 
@@ -79,7 +79,7 @@ Detector thresholds are heuristics: see [Runtime Guard — Missed detections and
 
 Detector JSON sections are declared on each detector class (`schema`) and
 registered in `runtime_config.detector_catalog` — add/remove a detector there
-to refresh defaults, validation, and control-panel field lists.
+to refresh defaults, validation, and control-plane field lists.
 
 Each nested detector section supports:
 
