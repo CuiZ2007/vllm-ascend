@@ -35,7 +35,7 @@ KV Cache supports the following three external storage backends, choose the stor
 
     | Category | Constraints |
     | :--- | :--- |
-    | Software Dependencies | • Mooncake >= 0.3.14.post1.<br>• Mooncake wheel requires glibc >= 2.35. |
+    | Software Dependencies | • Mooncake >= 0.3.14.post1.<br>• Mooncake wheel requires Glibc >= 2.35. |
     | Deployment | Supports both the PD Disaggregation and PD-Mixed scenarios, Store/PD traffic separation applies to A3 and 950PR&950DT Products. |
 
 === "Memcache backend"
@@ -129,7 +129,7 @@ You can optionally use [kvpool_envcheck](https://github.com/vllm-project/vllm-as
 
 #### Step 1: Software Installation
 
-1. Check the Mooncake wheel dependency (for the glibc version requirement, see Software Dependencies in Constraints and Limitations):
+1. Check the Mooncake wheel dependency (for the Glibc version requirement, see Software Dependencies in Constraints and Limitations):
 
     ```shell
     ldd --version
@@ -296,6 +296,10 @@ mooncake_client --host=192.0.2.11 --port=50052 \
 #### Step 4: Start vLLM inference service
 
 === "PD Disaggregation Scenario"
+
+    !!! note
+
+        On A3 with HDK earlier than 26.1.0, disable pooling on Decode only. In `run_decode.sh`, set `KV_CONFIG` to the `MooncakeConnectorV1` object alone, without `AscendStoreConnector`. Keep `run_prefill.sh` unchanged and skip the `save_decode_cache` step below.
 
     Use `MultiConnector` to combine `MooncakeConnectorV1` for P-to-D KV transfer with `AscendStoreConnector` for external prefix caching.
 
@@ -730,7 +734,7 @@ A: MR registration pressure scales with the number of pages, not bytes. A 25GB s
 
 #### Mooncake Store Warm-up
 
-For MooncakeStore with `ASCEND_BUFFER_POOL` enabled, perform a warm-up phase before running actual performance benchmarks. Since HCCS one-sided communication connections are created lazily after instance launch, full-mesh connections incur a one-time overhead (4MB device memory per connection). Warm-up recommendation: input sequence length 8k, output sequence length 1, total requests 2-3x number of devices.
+For Mooncake Store with `ASCEND_BUFFER_POOL` enabled, perform a warm-up phase before running actual performance benchmarks. Since HCCS one-sided communication connections are created lazily after instance launch, full-mesh connections incur a one-time overhead (4MB device memory per connection). Warm-up recommendation: input sequence length 8k, output sequence length 1, total requests 2-3x number of devices.
 
 ## Scenario 2: Memcache Backend {: #scenario-2-memcache-backend }
 
@@ -747,9 +751,25 @@ Set `ock.mmc.local_service.protocol` in `mmc-local.conf`. Use the same value for
 | A3 with RoCE | `device_rdma` | All participating NPUs need RoCE connectivity. |
 | A5 with UB, including Atlas 950 SuperPoD | `device_urma` | Verify UB connectivity within the SuperPoD. |
 | A5 with UBoE on Atlas 850(E) or 650(E) | `device_uboe` or `device_urma` | In the MemFabric 1.3 series, use `device_uboe` starting with 1.3.1. For 1.5.0 or later, use `device_urma` and export `MF_DEVICE_URMA_ENABLE_UBOE=1` before starting each LocalService. |
-| Atlas 850(E), Atlas 650(E) or A5 UBX with 1825 RoCE | `device_rdma` | Verify the 1825 RoCE network on each host. |
+| Atlas 850(E), Atlas 650(E) or A5 UBX with 1825 RoCE | `device_rdma` | Verify the 1825 RoCE network on each host. See [device RoCE settings](#configure-device-roce-for-memcache). |
 
 For host transports, use `host_rdma` with a CX NIC, `host_tcp` over TCP/IP or `host_shm` for a single host. Check the [MemFabric hardware support table](https://memfabric-hybrid.readthedocs.io/zh-cn/latest/wiki/user_guide/basic_configuration/hardware_support/#a5) for the exact server model, driver and network requirements.
+
+#### Configure device RoCE for Memcache
+
+For `ock.mmc.local_service.protocol = device_rdma`, choose the settings for your hardware:
+
+- **A2 and A3:** The default AI CPU path does not require these exports. If you opt into HCOMM (CANN 9.1 or later), set both variables below. On A2, HCOMM stages dynamically registered KV cache through pre-registered host DRAM.
+- **A5 with 1825 RoCE:** With MemFabric 1.5.0 or later, enable HCOMM. Remote transfers require a nonzero swap size. Direct host RoCE transfers require CANN 9.3 or later.
+
+For these HCOMM deployments, run the following in each launch shell before starting vLLM or a standalone Memcache provider:
+
+```bash
+export MF_HYBM_RDMA_USE_HCOMM=1
+export MF_HYBM_RDMA_SWAP_SPACE_SIZE=128
+```
+
+The swap size is in MiB. The [MemFabric environment variable guide](https://memfabric-hybrid.readthedocs.io/zh-cn/latest/wiki/user_guide/basic_configuration/environment_variables/) uses 128 MiB as an example. Budget 128 MiB of host DRAM for the staging buffer on A2 and A3. On A5, budget 128 MiB each in HBM and host DRAM. This allocation is separate from `ock.mmc.local_service.dram.size`.
 
 ### Configuration Examples
 
@@ -978,11 +998,17 @@ Expected output: MetaService starts successfully with no errors.
 
 #### Step 5: Start vLLM inference service
 
+If you use `device_rdma` with HCOMM, [set the device RoCE environment variables](#configure-device-roce-for-memcache) in each launch shell, including both Prefill and Decode for PD disaggregation.
+
 Point `MMC_LOCAL_CONFIG_PATH` at the worker's `mmc-local.conf` in the launcher for your deployment.
 
 In standalone mode, [start the providers](#Memcache-and-vLLM-Separated-Deployment) and wait for them to register capacity before launching vLLM.
 
 === "PD Disaggregation Scenario"
+
+    !!! note
+
+        On A3 with HDK earlier than 26.1.0, disable pooling on Decode only. In `run_decode.sh`, set `KV_CONFIG` to the `MooncakeConnectorV1` object alone, without `AscendStoreConnector`. Keep `run_prefill.sh` unchanged and leave standalone providers running. Count only Memcache participants in `world_size`.
 
     ##### run_prefill.sh / run_decode.sh
 
@@ -1903,12 +1929,12 @@ Public FAQ references:
 
 Pre-operation checks (memory inspection, A3 available memory scanning, 950PR&950DT Products signature verification disabling and container mounts, SSD disk status checks) are described in "Step 1: Prerequisite Checks" of [Scenario 2: Memcache Backend](#scenario-2-memcache-backend). For Memcache troubleshooting, refer to the [Memcache FAQ](https://gitcode.com/Ascend/memcache/wiki/FAQ.md).
 
-### Issue 6: DSv4 Deployment Notes
+### Issue 6: DeepSeek-V4 Deployment Notes
 
-Note the following when enabling KV Pool for DSv4. Other historical known issues have been fixed (see [vllm-ascend issue #9975](https://github.com/vllm-project/vllm-ascend/issues/9975) for details):
+Note the following when enabling KV Pool for DeepSeek-V4. Other historical known issues have been fixed (see [vllm-ascend issue #9975](https://github.com/vllm-project/vllm-ascend/issues/9975) for details):
 
 - You must add `--no-disable-hybrid-kv-cache-manager` at startup; otherwise the service runs into an OOM problem during startup.
-- DSv4 stores the states of all compression ratio families in full, and fully storing a sequence of 1M tokens takes about 300GB of space. This is expected and is the same behavior as upstream vLLM; further optimization depends on the vLLM community.
+- DeepSeek-V4 stores the states of all compression ratio families in full, and fully storing a sequence of 1M tokens takes about 300GB of space. This is expected and is the same behavior as upstream vLLM; further optimization depends on the vLLM community.
 
 ### Issue 7: AscendStore KV Pool Known Issues (v0.23.0)
 
